@@ -13,12 +13,12 @@ Projet Capstone Edge AI (ENIAD) : reconnaissance de panneaux de signalisation su
 - [x] Préparation des données : conversion BGR → RGB avec OpenCV, redimensionnement en 32×32, sans normalisation
 - [x] Séparation train / validation : 31 367 images d'entraînement, 7 842 de validation
 - [x] Modèle baseline CNN entraîné (TensorFlow / Keras, CPU)
-- [x] Évaluation du baseline sur le jeu de test officiel GTSRB (12 630 images), avec le même prétraitement que l'entraînement
+- [x] Évaluation du baseline sur le jeu de test officiel GTSRB (12 630 images) — voir la remarque sur le prétraitement ci-dessous
 
 ### En cours
 
 - [ ] Amélioration du baseline avant optimisation : normalisation des pixels (Rescaling 1/255), augmentation légère des données, Dropout, sauvegarde de la meilleure epoch. Le modèle actuel est conservé sous `models/baseline_v1.keras` pour la comparaison.
-- [ ] Quantization FP16 : les scripts `src/optimization/quantize_fp16.py` et `src/optimization/evaluate_fp16.py` sont écrits, les résultats restent à générer.
+- [ ] Quantization FP16 : les scripts `src/optimization/quantize_fp16.py` et `src/optimization/evaluate_fp16.py` sont écrits, les résultats restent à générer. Ce script évalue aussi le FP32 avec le prétraitement corrigé (normalisation /255).
 
 ### À faire
 
@@ -49,7 +49,7 @@ Validation : accuracy finale 98,83 % (meilleure epoch : 99,39 % à l'epoch 8 ; l
 | Paramètres | 361 067 |
 | Latence CPU | 208,7 ms / image |
 
-L'écart entre la validation (98,83 %) et le test officiel (89,98 %) est la raison de l'étape d'amélioration du baseline en cours.
+**Remarque importante sur ces chiffres :** l'entraînement utilise des pixels normalisés entre 0 et 1 (`src/split_dataset.py` divise par 255), mais `src/evaluate_baseline.py` envoie les images de test en 0–255 sans normalisation. Ce décalage de prétraitement sous-estime l'accuracy réelle du modèle sur le test officiel. L'évaluation corrigée, avec normalisation, est intégrée à `src/optimization/evaluate_fp16.py` (elle écrit `results/fp32_metrics_corrected.json`) et reste à lancer. Les chiffres ci-dessus sont donc ceux de la première évaluation, à remplacer par les chiffres corrigés.
 
 ## Structure du dépôt
 
