@@ -1,0 +1,94 @@
+{
+  "models": [
+    {
+      "model": "FP32 corrected",
+      "accuracy": 0.9340459224069675,
+      "precision_macro": 0.9269956207530048,
+      "recall_macro": 0.9018990935196697,
+      "f1_macro": 0.9090649348187068,
+      "model_size_mb": 4.173086166381836,
+      "latency": {
+        "mean_ms": 46.014157,
+        "median_ms": 44.7117,
+        "p95_ms": 56.659074999999994
+      },
+      "latency_measurement": {
+        "method": "single-image CPU inference on the first test image; perf_counter_ns; mean over timed runs after warm-up; FP32 Keras call and FP16 TFLite interpreter invoke on the same host",
+        "warmup_runs": 20,
+        "timed_runs": 100
+      },
+      "size_reduction_percent_vs_fp32": 0.0,
+      "accuracy_difference_percentage_points_vs_fp32": 0.0
+    },
+    {
+      "model": "FP16",
+      "accuracy": 0.9340459224069675,
+      "precision_macro": 0.9269956207530048,
+      "recall_macro": 0.9018990935196697,
+      "f1_macro": 0.9090649348187068,
+      "model_size_mb": 0.694793701171875,
+      "latency": {
+        "mean_ms": 0.133585,
+        "median_ms": 0.1304,
+        "p95_ms": 0.14943
+      },
+      "latency_measurement": {
+        "method": "single-image CPU inference on the first test image; perf_counter_ns; mean over timed runs after warm-up; FP32 Keras call and FP16 TFLite interpreter invoke on the same host",
+        "warmup_runs": 20,
+        "timed_runs": 100
+      },
+      "size_reduction_percent_vs_fp32": 83.35060256437798,
+      "accuracy_difference_percentage_points_vs_fp32": 0.0
+    },
+    {
+      "model": "INT8 PTQ",
+      "accuracy": 0.933729216152019,
+      "precision_macro": 0.9286398447990596,
+      "recall_macro": 0.8999472909687773,
+      "f1_macro": 0.9083950073926047,
+      "model_size_mb": 0.3596038818359375,
+      "latency": {
+        "mean_ms": 0.39450599999999997,
+        "median_ms": 0.3445,
+        "p95_ms": 0.677255
+      },
+      "latency_measurement": {
+        "device": "CPU",
+        "method": "single-image TFLite Interpreter invoke with num_threads=1",
+        "warmup_runs": 20,
+        "timed_runs": 100
+      },
+      "size_reduction_percent_vs_fp32": 91.38278320891412,
+      "accuracy_difference_percentage_points_vs_fp32": -0.03167062549485067
+    },
+    {
+      "model": "INT8 QAT",
+      "accuracy": 0.9566904196357878,
+      "precision_macro": 0.9456916246421234,
+      "recall_macro": 0.9348979191706694,
+      "f1_macro": 0.9377019185314825,
+      "model_size_mb": 0.35549163818359375,
+      "latency": {
+        "mean_ms": 0.502771,
+        "median_ms": 0.4182,
+        "p95_ms": 0.7576999999999999
+      },
+      "latency_measurement": {
+        "device": "CPU",
+        "method": "single-image TFLite Interpreter invoke with num_threads=1",
+        "warmup_runs": 20,
+        "timed_runs": 100
+      },
+      "size_reduction_percent_vs_fp32": 91.48132523484858,
+      "accuracy_difference_percentage_points_vs_fp32": 2.2644497228820337
+    }
+  ],
+  "relative_to_fp32_corrected": {
+    "baseline_model": "FP32 corrected",
+    "size_reduction_definition": "(FP32 model size - model size) / FP32 model size * 100",
+    "accuracy_difference_definition": "(model accuracy - FP32 accuracy) * 100 percentage points"
+  },
+  "highest_accuracy_model": "INT8 QAT",
+  "smallest_model": "INT8 QAT",
+  "latency_comparison_note": "Latency comparisons should be interpreted in the context of runtime, hardware, delegates, thread count, batch size, warm-up, and measurement method. The models were evaluated through different runtimes/APIs, so latency values are not necessarily directly comparable."
+}

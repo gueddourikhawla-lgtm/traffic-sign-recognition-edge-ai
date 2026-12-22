@@ -1,0 +1,52 @@
+{
+  "model": "models\\optimized_int8_qat.tflite",
+  "source_model": "models\\qat_finetuned.h5",
+  "tensorflow_version": "2.15.1",
+  "keras_version": "2.15.0",
+  "tfmot_version": "0.8.1",
+  "model_size_bytes": 372760,
+  "model_size_mb": 0.35549163818359375,
+  "input_dtype": "int8",
+  "output_dtype": "int8",
+  "input_quantization": {
+    "scale": 0.003921568859368563,
+    "zero_point": -128
+  },
+  "output_quantization": {
+    "scale": 0.00390625,
+    "zero_point": -128
+  },
+  "representative_dataset": {
+    "source": "X_train only",
+    "sample_count": 300,
+    "selection": "NumPy default_rng(seed=42), without replacement",
+    "seed": 42
+  },
+  "full_int8_validation": {
+    "passed": true,
+    "operator_count": 10,
+    "operator_names": [
+      "CONV_2D",
+      "MAX_POOL_2D",
+      "CONV_2D",
+      "MAX_POOL_2D",
+      "CONV_2D",
+      "RESHAPE",
+      "FULLY_CONNECTED",
+      "FULLY_CONNECTED",
+      "SOFTMAX",
+      "DELEGATE"
+    ],
+    "operator_tensor_dtypes": [
+      "int32",
+      "int8"
+    ],
+    "dummy_inference_executed": true,
+    "dequantized_output_finite": true
+  },
+  "in_memory_validation": {
+    "operator_count": 10,
+    "input_dtype": "int8",
+    "output_dtype": "int8"
+  }
+}

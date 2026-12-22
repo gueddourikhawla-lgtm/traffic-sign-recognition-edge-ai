@@ -1,0 +1,99 @@
+{
+  "int8_ptq": {
+    "accuracy": 0.933729216152019,
+    "precision_macro": 0.9286398447990596,
+    "recall_macro": 0.8999472909687773,
+    "f1_macro": 0.9083950073926047,
+    "model": "optimized_int8_ptq",
+    "test_images": 12630,
+    "num_classes": 43,
+    "model_size_bytes": 377072,
+    "model_size_mb": 0.3596038818359375,
+    "latency_ms_per_image": 0.39450599999999997,
+    "latency": {
+      "mean_ms": 0.39450599999999997,
+      "median_ms": 0.3445,
+      "p95_ms": 0.677255,
+      "warmup_runs": 20,
+      "timed_runs": 100,
+      "device": "CPU",
+      "input_image_index": 0,
+      "method": "single-image TFLite Interpreter invoke with num_threads=1"
+    },
+    "preprocessing": "OpenCV BGR-to-RGB, resize to 32x32, float32 normalization to [0,1], then INT8 quantization using model input scale and zero point",
+    "input_quantization": {
+      "dtype": "int8",
+      "scale": 0.003921568859368563,
+      "zero_point": -128
+    },
+    "output_quantization": {
+      "dtype": "int8",
+      "scale": 0.00390625,
+      "zero_point": -128,
+      "dequantization": "(int8_value - zero_point) * scale"
+    }
+  },
+  "comparisons": {
+    "fp32_corrected": {
+      "reference_metrics": {
+        "accuracy": 0.9340459224069675,
+        "precision_macro": 0.9269956207530048,
+        "recall_macro": 0.9018990935196697,
+        "f1_macro": 0.9090649348187068,
+        "model_size_mb": 4.173086166381836,
+        "latency_ms_per_image": 46.014157
+      },
+      "int8_ptq_minus_reference": {
+        "accuracy": -0.0003167062549485067,
+        "precision_macro": 0.0016442240460547985,
+        "recall_macro": -0.0019518025508923342,
+        "f1_macro": -0.0006699274261020571,
+        "model_size_mb": -3.8134822845458984,
+        "latency_ms_per_image": -45.619651
+      }
+    },
+    "fp16": {
+      "reference_metrics": {
+        "accuracy": 0.9340459224069675,
+        "precision_macro": 0.9269956207530048,
+        "recall_macro": 0.9018990935196697,
+        "f1_macro": 0.9090649348187068,
+        "model_size_mb": 0.694793701171875,
+        "latency_ms_per_image": 0.133585
+      },
+      "int8_ptq_minus_reference": {
+        "accuracy": -0.0003167062549485067,
+        "precision_macro": 0.0016442240460547985,
+        "recall_macro": -0.0019518025508923342,
+        "f1_macro": -0.0006699274261020571,
+        "model_size_mb": -0.3351898193359375,
+        "latency_ms_per_image": 0.26092099999999996
+      }
+    },
+    "int8_qat": {
+      "reference_metrics": {
+        "accuracy": 0.9566904196357878,
+        "precision_macro": 0.9456916246421234,
+        "recall_macro": 0.9348979191706694,
+        "f1_macro": 0.9377019185314825,
+        "model_size_mb": 0.35549163818359375,
+        "latency_ms_per_image": 0.502771
+      },
+      "int8_ptq_minus_reference": {
+        "accuracy": -0.022961203483768844,
+        "precision_macro": -0.01705177984306383,
+        "recall_macro": -0.0349506282018921,
+        "f1_macro": -0.029306911138877845,
+        "model_size_mb": 0.00411224365234375,
+        "latency_ms_per_image": -0.108265
+      }
+    }
+  },
+  "evaluation_conditions": {
+    "test_dataset": "GTSRB official final test set",
+    "test_images": 12630,
+    "num_classes": 43,
+    "latency_warmup_runs": 20,
+    "latency_timed_runs": 100
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "reference_archive": "results\\baseline_reference_predictions.npz",
+  "weights_archive": "models\\baseline_qat_weights.npz",
+  "samples": 100,
+  "input_shape": [
+    100,
+    32,
+    32,
+    3
+  ],
+  "prediction_shape": [
+    100,
+    43
+  ],
+  "maximum_absolute_difference": 1.1920928955078125e-06,
+  "mean_absolute_difference": 1.4532833603198014e-08,
+  "top1_class_agreement_percent": 100.0,
+  "allclose": {
+    "passed": true,
+    "rtol": 0.0001,
+    "atol": 1e-05
+  }
+}

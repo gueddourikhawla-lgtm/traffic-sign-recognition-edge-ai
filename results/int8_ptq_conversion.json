@@ -1,0 +1,59 @@
+{
+  "model_path": "models\\optimized_int8_ptq.tflite",
+  "model_size_bytes": 377072,
+  "model_size_mb": 0.3596038818359375,
+  "input_shape": [
+    1,
+    32,
+    32,
+    3
+  ],
+  "output_shape": [
+    1,
+    43
+  ],
+  "input_dtype": "int8",
+  "output_dtype": "int8",
+  "input_quantization": {
+    "scale": 0.003921568859368563,
+    "zero_point": -128
+  },
+  "output_quantization": {
+    "scale": 0.00390625,
+    "zero_point": -128
+  },
+  "representative_dataset_size": 300,
+  "representative_dataset_source": "X_train only",
+  "representative_dataset_seed": 42,
+  "full_int8_quantization": true,
+  "optimization": "tf.lite.Optimize.DEFAULT",
+  "supported_ops": [
+    "TFLITE_BUILTINS_INT8"
+  ],
+  "inference_input_type": "int8",
+  "inference_output_type": "int8",
+  "interpreter_validation": "passed",
+  "dummy_inference_executed": true,
+  "in_memory_validation": {
+    "input_shape": [
+      1,
+      32,
+      32,
+      3
+    ],
+    "output_shape": [
+      1,
+      43
+    ],
+    "input_dtype": "int8",
+    "output_dtype": "int8",
+    "input_quantization": {
+      "scale": 0.003921568859368563,
+      "zero_point": -128
+    },
+    "output_quantization": {
+      "scale": 0.00390625,
+      "zero_point": -128
+    }
+  }
+}

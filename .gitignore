@@ -28,3 +28,11 @@ dataset/processed/
 
 # Dataset archives
 dataset/*.zip
+
+# Python environments
+venv/
+venv_qat/
+
+# Python cache
+__pycache__/
+*.py[cod]
