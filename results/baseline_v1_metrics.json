@@ -1,0 +1,11 @@
+{
+  "model": "baseline_fp32",
+  "test_images": 12630,
+  "accuracy": 0.8998416468725258,
+  "precision_macro": 0.903423848300991,
+  "recall_macro": 0.8672744767122926,
+  "f1_macro": 0.8778357502465215,
+  "model_size_mb": 4.173086166381836,
+  "parameters": 361067,
+  "latency_ms_per_image": 96.62499904632568
+}

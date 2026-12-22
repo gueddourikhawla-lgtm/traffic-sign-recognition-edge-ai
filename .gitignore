@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+
+# Environment variables
+.env
+.env.*
+
+# Dataset
+dataset/GTSRB_Final_Training_Images/
+dataset/GTSRB_Final_Test_Images/
+dataset/processed/
+
+# Temporary files
+*.log
+*.tmp
+*.bak
+
+# Dataset archives
+dataset/*.zip
