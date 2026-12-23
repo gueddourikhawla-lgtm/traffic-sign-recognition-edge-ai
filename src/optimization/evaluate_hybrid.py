@@ -1,0 +1,280 @@
+"""Evaluate the dynamically quantized TFLite model on the official GTSRB test set."""
+
+import csv
+import json
+import time
+from pathlib import Path
+from typing import Any, Callable
+
+import cv2
+import numpy as np
+import tensorflow as tf
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+MODEL_PATH = PROJECT_ROOT / "models" / "optimized_hybrid.tflite"
+TEST_IMAGES_DIR = (
+    PROJECT_ROOT
+    / "dataset"
+    / "GTSRB_Final_Test_Images"
+    / "GTSRB"
+    / "Final_Test"
+    / "Images"
+)
+TEST_LABELS_PATH = (
+    PROJECT_ROOT / "dataset" / "GTSRB_Final_Test_GT" / "GT-final_test.csv"
+)
+OUTPUT_PATH = PROJECT_ROOT / "results" / "hybrid_metrics.json"
+
+EXPECTED_TEST_IMAGES = 12630
+NUM_CLASSES = 43
+IMAGE_SIZE = (32, 32)
+WARMUP_RUNS = 20
+LATENCY_RUNS = 100
+
+
+def verify_required_paths() -> None:
+    for path in (MODEL_PATH, TEST_LABELS_PATH):
+        if not path.is_file():
+            raise FileNotFoundError(f"Required file not found: {path}")
+    if not TEST_IMAGES_DIR.is_dir():
+        raise FileNotFoundError(f"Test image directory not found: {TEST_IMAGES_DIR}")
+    if OUTPUT_PATH.exists():
+        raise FileExistsError(
+            f"Refusing to overwrite existing metrics file: {OUTPUT_PATH}"
+        )
+
+
+def load_test_data() -> tuple[np.ndarray, np.ndarray]:
+    filenames: list[str] = []
+    labels: list[int] = []
+    try:
+        with TEST_LABELS_PATH.open(newline="", encoding="utf-8-sig") as labels_file:
+            reader = csv.DictReader(labels_file, delimiter=";")
+            required_columns = {"Filename", "ClassId"}
+            if not reader.fieldnames or not required_columns.issubset(
+                reader.fieldnames
+            ):
+                raise ValueError(
+                    f"Expected Filename and ClassId columns in {TEST_LABELS_PATH}."
+                )
+            for row in reader:
+                filenames.append(row["Filename"])
+                labels.append(int(row["ClassId"]))
+    except (OSError, ValueError, KeyError) as error:
+        raise RuntimeError(f"Could not read GTSRB test labels: {error}") from error
+
+    if len(filenames) != EXPECTED_TEST_IMAGES:
+        raise ValueError(
+            f"Expected {EXPECTED_TEST_IMAGES} official test labels, "
+            f"found {len(filenames)}."
+        )
+
+    images: list[np.ndarray] = []
+    for filename in filenames:
+        image_path = TEST_IMAGES_DIR / filename
+        image = cv2.imread(str(image_path))
+        if image is None:
+            raise OSError(f"Could not read test image: {image_path}")
+        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        image = cv2.resize(image, IMAGE_SIZE)
+        images.append(image.astype(np.float32) / 255.0)
+
+    x_test = np.asarray(images, dtype=np.float32)
+    y_test = np.asarray(labels, dtype=np.int64)
+    if x_test.shape != (EXPECTED_TEST_IMAGES, 32, 32, 3):
+        raise ValueError(f"Unexpected test image shape: {x_test.shape}.")
+    if y_test.shape != (EXPECTED_TEST_IMAGES,):
+        raise ValueError(f"Unexpected test label shape: {y_test.shape}.")
+    if not np.isfinite(x_test).all():
+        raise ValueError("Test images contain non-finite pixel values.")
+    if np.any((x_test < 0.0) | (x_test > 1.0)):
+        raise ValueError("Normalized test image values must be in [0, 1].")
+    if np.any((y_test < 0) | (y_test >= NUM_CLASSES)):
+        raise ValueError(f"Test labels must be in the range [0, {NUM_CLASSES - 1}].")
+    if len(np.unique(y_test)) != NUM_CLASSES:
+        raise ValueError(f"Expected test labels for all {NUM_CLASSES} classes.")
+    return x_test, y_test
+
+
+def calculate_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, float]:
+    confusion = np.zeros((NUM_CLASSES, NUM_CLASSES), dtype=np.int64)
+    np.add.at(confusion, (y_true, y_pred), 1)
+
+    true_positives = np.diag(confusion).astype(np.float64)
+    predicted_count = confusion.sum(axis=0)
+    actual_count = confusion.sum(axis=1)
+    precision = np.divide(
+        true_positives,
+        predicted_count,
+        out=np.zeros(NUM_CLASSES, dtype=np.float64),
+        where=predicted_count != 0,
+    )
+    recall = np.divide(
+        true_positives,
+        actual_count,
+        out=np.zeros(NUM_CLASSES, dtype=np.float64),
+        where=actual_count != 0,
+    )
+    f1 = np.divide(
+        2.0 * precision * recall,
+        precision + recall,
+        out=np.zeros(NUM_CLASSES, dtype=np.float64),
+        where=(precision + recall) != 0,
+    )
+    return {
+        "accuracy": float(np.mean(y_true == y_pred)),
+        "precision_macro": float(np.mean(precision)),
+        "recall_macro": float(np.mean(recall)),
+        "f1_macro": float(np.mean(f1)),
+    }
+
+
+def time_single_image(
+    run_inference: Callable[[], None],
+) -> dict[str, float | int]:
+    for _ in range(WARMUP_RUNS):
+        run_inference()
+
+    durations_ms = np.empty(LATENCY_RUNS, dtype=np.float64)
+    for index in range(LATENCY_RUNS):
+        start = time.perf_counter_ns()
+        run_inference()
+        durations_ms[index] = (time.perf_counter_ns() - start) / 1_000_000.0
+    return {
+        "mean_ms": float(np.mean(durations_ms)),
+        "median_ms": float(np.median(durations_ms)),
+        "p95_ms": float(np.percentile(durations_ms, 95)),
+        "warmup_runs": WARMUP_RUNS,
+        "timed_runs": LATENCY_RUNS,
+    }
+
+
+def write_metrics(metrics: dict[str, Any]) -> None:
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with OUTPUT_PATH.open("x", encoding="utf-8") as metrics_file:
+            json.dump(metrics, metrics_file, indent=2)
+            metrics_file.write("\n")
+    except FileExistsError as error:
+        raise FileExistsError(
+            f"Refusing to overwrite existing metrics file: {OUTPUT_PATH}"
+        ) from error
+    except OSError as error:
+        raise RuntimeError(f"Could not save metrics to {OUTPUT_PATH}: {error}") from error
+
+
+def main() -> None:
+    verify_required_paths()
+    x_test, y_test = load_test_data()
+
+    try:
+        interpreter = tf.lite.Interpreter(
+            model_path=str(MODEL_PATH),
+            num_threads=1,
+        )
+        interpreter.allocate_tensors()
+    except Exception as error:
+        raise RuntimeError(
+            f"Could not load hybrid TFLite model {MODEL_PATH}: {error}"
+        ) from error
+
+    input_details = interpreter.get_input_details()
+    output_details = interpreter.get_output_details()
+    if len(input_details) != 1 or len(output_details) != 1:
+        raise ValueError("Expected one TFLite input tensor and one output tensor.")
+    input_detail = input_details[0]
+    output_detail = output_details[0]
+    if tuple(input_detail["shape"]) != (1, 32, 32, 3):
+        raise ValueError(
+            f"Unexpected TFLite input shape: {tuple(input_detail['shape'])}."
+        )
+    if tuple(output_detail["shape"]) != (1, NUM_CLASSES):
+        raise ValueError(
+            f"Unexpected TFLite output shape: {tuple(output_detail['shape'])}."
+        )
+    if input_detail["dtype"] != np.float32:
+        raise ValueError(
+            f"Expected float32 TFLite input, got {input_detail['dtype']}."
+        )
+    if output_detail["dtype"] != np.float32:
+        raise ValueError(
+            f"Expected float32 TFLite output, got {output_detail['dtype']}."
+        )
+
+    predictions = np.empty(EXPECTED_TEST_IMAGES, dtype=np.int64)
+    for index, image in enumerate(x_test):
+        sample = image[np.newaxis, ...]
+        interpreter.set_tensor(input_detail["index"], sample)
+        interpreter.invoke()
+        output = interpreter.get_tensor(output_detail["index"])
+        if output.shape != (1, NUM_CLASSES):
+            raise ValueError(
+                f"Unexpected model output shape for test image {index}: "
+                f"{output.shape}."
+            )
+        if not np.isfinite(output).all():
+            raise ValueError(f"Non-finite model output for test image {index}.")
+        predictions[index] = int(np.argmax(output[0]))
+
+    metrics: dict[str, Any] = calculate_metrics(y_test, predictions)
+    model_size_bytes = MODEL_PATH.stat().st_size
+    metrics.update(
+        {
+            "model": "optimized_hybrid",
+            "test_images": int(len(y_test)),
+            "num_classes": NUM_CLASSES,
+            "model_size_bytes": model_size_bytes,
+            "model_size_mb": model_size_bytes / (1024 * 1024),
+        }
+    )
+
+    latency_input = x_test[0][np.newaxis, ...]
+
+    def run_latency_inference() -> None:
+        interpreter.set_tensor(input_detail["index"], latency_input)
+        interpreter.invoke()
+        interpreter.get_tensor(output_detail["index"])
+
+    latency = time_single_image(run_latency_inference)
+    metrics["latency_ms_per_image"] = latency["mean_ms"]
+    metrics["latency"] = {
+        **latency,
+        "device": "CPU",
+        "input_image_index": 0,
+        "method": "single-image TFLite Interpreter invoke with num_threads=1",
+    }
+    metrics["evaluation_conditions"] = {
+        "test_dataset": "GTSRB official final test set",
+        "test_images": EXPECTED_TEST_IMAGES,
+        "num_classes": NUM_CLASSES,
+        "preprocessing": (
+            "OpenCV BGR-to-RGB, resize to 32x32, float32 normalization to [0,1]"
+        ),
+        "latency_warmup_runs": WARMUP_RUNS,
+        "latency_timed_runs": LATENCY_RUNS,
+        "input_dtype": "float32",
+    }
+
+    write_metrics(metrics)
+
+    print("Hybrid TFLite evaluation complete.")
+    print(
+        "Hybrid — "
+        f"Accuracy: {metrics['accuracy']:.6f}, "
+        f"Precision macro: {metrics['precision_macro']:.6f}, "
+        f"Recall macro: {metrics['recall_macro']:.6f}, "
+        f"F1 macro: {metrics['f1_macro']:.6f}"
+    )
+    print(
+        "Latency CPU — "
+        f"mean: {latency['mean_ms']:.6f} ms, "
+        f"median: {latency['median_ms']:.6f} ms, "
+        f"p95: {latency['p95_ms']:.6f} ms"
+    )
+    print(f"Model size: {metrics['model_size_mb']:.6f} MB")
+    print(f"Results saved to: {OUTPUT_PATH}")
+
+
+if __name__ == "__main__":
+    main()

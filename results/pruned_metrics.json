@@ -1,0 +1,38 @@
+{
+  "accuracy": 0.9546318289786223,
+  "precision_macro": 0.940030427593557,
+  "recall_macro": 0.932755339341032,
+  "f1_macro": 0.9334066003662536,
+  "model": "pruned_baseline",
+  "test_images": 12630,
+  "num_classes": 43,
+  "model_size_bytes": 1473240,
+  "model_size_mb": 1.4049911499023438,
+  "pruning": {
+    "target_sparsity": 0.5,
+    "actual_kernel_sparsity": 0.4999445479549286,
+    "actual_kernel_sparsity_percentage": 49.99445479549286,
+    "total_kernel_weights": 360672,
+    "zero_kernel_weights": 180316
+  },
+  "latency_ms_per_image": 6.137554999999999,
+  "latency": {
+    "mean_ms": 6.137554999999999,
+    "median_ms": 6.0337,
+    "p95_ms": 7.319500000000001,
+    "warmup_runs": 20,
+    "timed_runs": 100,
+    "device": "CPU",
+    "input_image_index": 0,
+    "method": "single-image Keras model inference"
+  },
+  "evaluation_conditions": {
+    "test_dataset": "GTSRB official final test set",
+    "test_images": 12630,
+    "num_classes": 43,
+    "preprocessing": "OpenCV BGR-to-RGB, resize to 32x32, float32 normalization to [0,1]",
+    "latency_warmup_runs": 20,
+    "latency_timed_runs": 100,
+    "input_dtype": "float32"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "seed": 42,
+  "batch_size": 64,
+  "maximum_epochs": 5,
+  "epochs_completed": 5,
+  "best_epoch": 5,
+  "history": {
+    "loss": [
+      0.0044989935122430325,
+      0.001062089460901916,
+      0.0007038992480374873,
+      0.00023238197900354862,
+      0.00013278136611916125
+    ],
+    "accuracy": [
+      0.9988523125648499,
+      0.9998725056648254,
+      0.9999362230300903,
+      1.0,
+      1.0
+    ],
+    "val_loss": [
+      0.03443964943289757,
+      0.0329323448240757,
+      0.031505290418863297,
+      0.030174778774380684,
+      0.0301375612616539
+    ],
+    "val_accuracy": [
+      0.9940066337585449,
+      0.9934965372085571,
+      0.9941341280937195,
+      0.9945167303085327,
+      0.9945167303085327
+    ]
+  },
+  "pruning": {
+    "method": "magnitude-based",
+    "schedule": "polynomial_decay",
+    "initial_sparsity": 0.0,
+    "final_sparsity": 0.5,
+    "target_sparsity": 0.5,
+    "begin_step": 0,
+    "end_step": 1472,
+    "steps_per_epoch": 491,
+    "actual_kernel_sparsity": 0.4999445479549286,
+    "actual_kernel_sparsity_percentage": 49.99445479549286,
+    "total_kernel_weights": 360672,
+    "zero_kernel_weights": 180316,
+    "learning_rate": 0.0001,
+    "early_stopping_monitor": "val_loss",
+    "early_stopping_patience": 2,
+    "restore_best_weights": true
+  },
+  "weight_source": "models\\baseline_qat_weights.npz",
+  "dataset_source": "dataset\\processed\\gtsrb_train_val.npz"
+}
